@@ -904,8 +904,7 @@ test("runs explicitly enabled Jira callback smoke actions with validated identit
       (event) =>
         event.event === "agent-status" &&
         event.source === "jira-callback" &&
-        event.message ===
-          "Read Jira work item PROJ-42 (status: In Progress).",
+        event.message === "Read Jira work item PROJ-42 (status: In Progress).",
     ),
     JSON.stringify(events.filter((event) => event.source === "jira-callback")),
   );

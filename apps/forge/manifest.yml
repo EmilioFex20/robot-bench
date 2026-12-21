@@ -1,5 +1,5 @@
 app:
-  id: ari:cloud:ecosystem::app/252214cd-6790-4c66-bf0a-5d07a5b779af
+  id: ari:cloud:ecosystem::app/34637a15-c72f-48f2-ba39-326a930642a1
   runtime:
     name: nodejs24.x
 environment:
@@ -9,9 +9,9 @@ modules:
   # See: https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-agent-connector
   rovo:agentConnector:
     - key: minimal-connector
-      name: Agent Simulator
+      name: Robot Bench
       icon: resource:agent-resources;icons/agent-robot.svg
-      description: Simulates a completed task to verify the A2A connection.
+      description: Reproduces collision-brake bugs on a test bench, bisects the firmware history to find the version that broke it, and verifies the fix before posting the before/after on the work item.
       productContexts:
         - jira
       protocols:
@@ -51,6 +51,8 @@ permissions:
     # Jira work items (the `read` step of the jira-callback scenario calls
     # GET /rest/api/3/issue/{key}).
     - read:jira-work
+    # The bench agent posts its before/after report as a comment.
+    - write:jira-work
     # Needed for the `x-forge-oauth-user` and `x-forge-oauth-system` headers
     # (see `auth` on the endpoint and the remote): the user token and the
     # app's own token.

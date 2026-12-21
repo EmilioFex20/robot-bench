@@ -20,6 +20,7 @@ import {
   type RemoteLogRecordLogger,
 } from "@forge-ahead/remote/logging";
 import express, { type Express } from "express";
+import { createBenchAgent } from "./bench-agent.js";
 import { createFakeOAuth } from "./fake-oauth.js";
 import { log, verbose } from "./logger.js";
 import {
@@ -58,6 +59,7 @@ type ServerOptions = {
   remoteLogger?: RemoteLogRecordLogger;
   scenarioDirectory?: string;
   scenarios?: LoadedScenario[];
+  benchStepMs?: number;
 };
 
 const remoteLogger: RemoteLogRecordLogger = {
@@ -279,8 +281,9 @@ function diagnosticLabel(event: DiagnosticEvent): string {
 }
 
 const agentCard: AgentCard = {
-  name: "Agent Simulator",
-  description: "Simulates a completed task to verify the A2A connection.",
+  name: "Robot Bench",
+  description:
+    "Reproduces collision-brake bugs on a test bench, bisects the firmware history and verifies the fix.",
   supportedInterfaces: [
     {
       protocolBinding: "JSONRPC",
@@ -341,6 +344,9 @@ export function createA2aServer({
   remoteLogger: configuredRemoteLogger = remoteLogger,
   scenarioDirectory = process.env.SCENARIO_DIRECTORY,
   scenarios,
+  benchStepMs = process.env.BENCH_STEP_MS === undefined
+    ? undefined
+    : Number(process.env.BENCH_STEP_MS),
 }: ServerOptions = {}): Result<Express, ProblemDetails> {
   if (!appAri)
     return StandardError.getOrDefault(500).error("FORGE_APP_ID is required");
@@ -383,21 +389,28 @@ export function createA2aServer({
   const requestHandler = new DefaultRequestHandler(
     agentCard,
     new InMemoryTaskStore(),
-    createScenarioRunner({
-      scenarios: loadedScenarios,
-      diagnostics: reportDiagnostics,
+    createBenchAgent({
       delay,
-      enableRealJiraCallbacks,
+      diagnostics: reportDiagnostics,
       jiraFetch,
-      oauth,
-      ...(logRequestData === undefined ? {} : { logRequestData }),
-      remoteLogger: configuredRemoteLogger,
       transport: currentScenarioTransport,
-      ...(scenarios
-        ? {}
-        : {
-            loadSteps: (id) => loadScenarioSteps(id, scenarioDirectory),
-          }),
+      ...(benchStepMs === undefined ? {} : { stepMs: benchStepMs }),
+      fallback: createScenarioRunner({
+        scenarios: loadedScenarios,
+        diagnostics: reportDiagnostics,
+        delay,
+        enableRealJiraCallbacks,
+        jiraFetch,
+        oauth,
+        ...(logRequestData === undefined ? {} : { logRequestData }),
+        remoteLogger: configuredRemoteLogger,
+        transport: currentScenarioTransport,
+        ...(scenarios
+          ? {}
+          : {
+              loadSteps: (id) => loadScenarioSteps(id, scenarioDirectory),
+            }),
+      }),
     }),
   );
   const app = express();

@@ -27,7 +27,7 @@ export type DiagnosticEvent = Record<string, unknown>;
 export type Diagnostics = (event: DiagnosticEvent) => void;
 export type Delay = (milliseconds: number) => Promise<void>;
 
-type JiraCallbackCredentials = {
+export type JiraCallbackCredentials = {
   apiBaseUrl: string;
   invokerId: string;
   tenantId: string;
@@ -79,9 +79,10 @@ const taskStates: Record<string, TaskState> = {
 };
 
 // Temporary placeholder URI, same as the Forge manifest extension.
-const STATE_REASON_EXTENSION_URI = "https://atlassian.com/a2a/ext/state-reason/v1";
+const STATE_REASON_EXTENSION_URI =
+  "https://atlassian.com/a2a/ext/state-reason/v1";
 
-function agentMessage(
+export function agentMessage(
   taskId: string,
   contextId: string,
   text?: string,
@@ -229,7 +230,7 @@ function jiraCredentialParts(
   } as Partial<JiraCallbackCredentials>;
 }
 
-function jiraCallbackCredentials(
+export function jiraCallbackCredentials(
   requestContext: RequestContextForCredentials,
 ): JiraCallbackCredentials | undefined {
   const { apiBaseUrl, invokerId, tenantId, userToken } =
